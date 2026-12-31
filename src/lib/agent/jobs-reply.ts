@@ -60,12 +60,22 @@ export function wrongMatch(reply: string, cards: JobCard[]): string[] {
     const named = cards.filter((job) => [job.title, job.company?.replace(/\s*\(.*/, "")].some((name) => name && text.includes(name.toLowerCase())));
     const jobs = named.length ? named : about ? [about] : [];
     if (named.length) about = named[named.length - 1];
-    const claimsAll = /\b(?:every|all)\b[^.,;]{0,25}\b(?:skills?|requirements?|qualifications?)\b/.test(text) && !/\b(?:except|apart from|but|other than|besides|most|aside from)\b/.test(text);
+    const claimsAll = /\b(?:every|all)\b[^.,;]{0,25}\b(?:skills?|requirements?|qualifications?)\b/.test(text) && !/\b(?:except|apart from|but(?! (?:you|it|we|this|that|start|should|learn)\b)|other than|besides|most|aside from)\b/.test(text);
     const short = jobs.find((job) => job.personal && job.missing.length);
     if (claimsAll && short) return [`the user does not have every skill ${short.title} lists: ${short.missing.join(", ")} ${short.missing.length > 1 ? "are" : "is"} missing from the resume, so say that`];
   }
   return [];
 }
+
+/** Asking for a resume that is already here looks as if nobody read it. */
+export const wrongRequest = (reply: string, hasResume: boolean): string[] =>
+  hasResume && /\b(?:attach|upload|share|send|provide|submit)(?:ing)?\b[^.!?]{0,20}\b(?:resume|cv)\b/i.test(reply) ? ["the user has already shared a resume, so do not ask for it"] : [];
+
+/** Under this score a job is only a partial match, and the user must hear that. */
+const GOOD_MATCH = 60;
+const isWeak = (job: JobCard) => job.personal && job.score < GOOD_MATCH;
+export const wrongPraise = (reply: string, cards: JobCard[]): string[] =>
+  cards[0] && isWeak(cards[0]) && /\b(?:great|perfect|excellent|strong|ideal|fantastic|good) (?:\w+ )?(?:option|match|fit|choice|opportunity|role)s?\b|\bgreat for you\b/i.test(reply) ? ["the first job is only a partial match, so say that and do not praise it"] : [];
 
 /** An unpaid job must not be praised without saying so, and a job must not be called unpaid when its listing doesn't. */
 export function wrongPay(reply: string, cards: JobCard[]): string[] {
@@ -74,12 +84,12 @@ export function wrongPay(reply: string, cards: JobCard[]): string[] {
   return says && !cards.some(isUnpaid) ? ["the facts say nothing about pay, so do not mention pay"] : [];
 }
 
-async function writeChecked(trace: Trace, systemInstruction: string, contents: Content[], cards: JobCard[], facts: string, message: string) {
+async function writeChecked(trace: Trace, systemInstruction: string, contents: Content[], cards: JobCard[], facts: string, message: string, hasResume: boolean) {
   const evidence = [...jobEvidence(cards), { id: "user", path: "", body: facts }];
   const attempt = async () => {
     const content = (await generate(trace, "write_reply", contents, { systemInstruction, maxOutputTokens: 400 })).text?.trim() ?? "";
     const check = checkReply(content, evidence, message, "", false);
-    return { content, check: { ...check, facts: [...check.facts, ...wrongLesson(content, cards), ...wrongAdvice(content, cards), ...wrongPay(content, cards), ...wrongMatch(content, cards)] } };
+    return { content, check: { ...check, facts: [...check.facts, ...wrongLesson(content, cards), ...wrongAdvice(content, cards), ...wrongPay(content, cards), ...wrongMatch(content, cards), ...wrongRequest(content, hasResume), ...wrongPraise(content, cards)] } };
   };
   let result = await attempt();
   const problems = [...result.check.facts, ...result.check.style];
@@ -114,9 +124,10 @@ export async function replyWithJobs(input: { message: string; history: Turn[]; t
   onStage("writing");
   const { cards } = search;
   const facts = [
-    profile ? `About the user: ${profileSummary({ ...profile, skills: profile.skills.slice(0, 15) })}` : "The user has not shared a resume.",
+    profile ? `The user has already shared a resume, so never ask for it. About the user: ${profileSummary({ ...profile, skills: profile.skills.slice(0, 15) })}` : "The user has not shared a resume.",
     wish.keyword && `They asked for: ${wish.keyword}`,
     cards.some(isUnpaid) && `Unpaid, and you must say so if you mention it: ${cards.filter(isUnpaid).map((job) => job.title).join("; ")}`,
+    cards.some(isWeak) && `Only a partial match, and you must say so if you mention it: ${cards.filter(isWeak).map((job) => job.title).join("; ")}`,
     wish.internshipsOnly && "They asked for internships only.",
     wish.remoteOnly && "They asked for remote jobs only.",
     wish.city && `City asked for: ${wish.city}.${cards.length && !wish.remoteOnly ? " Every job below is there, so do not say none was found." : ""}`,
@@ -130,7 +141,7 @@ export async function replyWithJobs(input: { message: string; history: Turn[]; t
     ...history.slice(-2).map((turn): Content => ({ role: turn.role === "user" ? "user" : "model", parts: [{ text: turn.content.slice(0, 400) }] })),
     { role: "user", parts: [{ text: `${message}\n\n<facts>\n${facts}\n</facts>\n${replyStyle[script]}` }] },
   ];
-  const { content: written, check, problems } = await writeChecked(trace, jobPrompt, contents, cards, facts, message);
+  const { content: written, check, problems } = await writeChecked(trace, jobPrompt, contents, cards, facts, message, !!profile);
   let content = written;
   const rewrites = problems.length || !content ? 1 : 0;
   // The cards are real whatever the model wrote, so a bad sentence is replaced and the jobs are still shown.
@@ -152,7 +163,7 @@ export async function explainJob(input: { message: string; history: Turn[]; trac
   input.onStage("writing");
   const facts = `${profile ? `About the user: ${profileSummary({ ...profile, skills: profile.skills.slice(0, 15) })}\n` : ""}The job: ${describeJob(job)}`;
   const contents: Content[] = [{ role: "user", parts: [{ text: `${message}\n\n<facts>\n${facts}\n</facts>\n${replyStyle[script]}` }] }];
-  const { content, check, problems } = await writeChecked(trace, explainPrompt, contents, [job], facts, message);
+  const { content, check, problems } = await writeChecked(trace, explainPrompt, contents, [job], facts, message, !!profile);
   return {
     content: !content || check.facts.length ? jobTexts.fullDetails[script] : content,
     outcome: "jobs",

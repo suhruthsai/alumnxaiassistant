@@ -16,7 +16,7 @@ const suggestions = [
 
 /** Turns links, emails and phone numbers into links. Everything else stays plain text, so no HTML can be injected. */
 function RichText({ text }: { text: string }) {
-  const parts = text.split(/((?:https?:\/\/)?(?:[\w-]+\.)+(?:com|in|org|io)(?:\/[\w\-./?=&]*[\w/])?|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\+91[\d ]{10,13}\d)/g);
+  const parts = text.split(/((?:https?:\/\/)?(?:[\w-]+\.)+(?:com|in|org|io)\b(?:\/[\w\-./?=&]*[\w/])?|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\+91[\d ]{10,13}\d)/g);
   
 
   return parts.map((part, i) => {
@@ -54,6 +54,9 @@ export function Thread({ messages, busy, loading, onInfo, onSuggest, onPick, onR
   useEffect(() => {
     // Braces matter: newer browsers return a promise here, and React would treat it as a cleanup function.
     end.current?.scrollIntoView({ block: "end" });
+    // A reply with job cards can be taller than a phone. Then show its first line, not its last.
+    const reply = [...(end.current?.parentElement?.querySelectorAll("article") ?? [])].at(-1);
+    if (reply && reply.offsetHeight > end.current!.parentElement!.clientHeight) reply.scrollIntoView({ block: "start" });
     // Only a new message scrolls the chat down. Rating an older reply must not.
   }, [messages.length, busy]);
 

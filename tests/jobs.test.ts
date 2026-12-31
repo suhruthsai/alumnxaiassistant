@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { wrongAdvice, wrongLesson, wrongMatch, wrongPay } from "../src/lib/agent/jobs-reply.ts";
+import { wrongAdvice, wrongLesson, wrongMatch, wrongPay, wrongPraise, wrongRequest } from "../src/lib/agent/jobs-reply.ts";
 import type { JobCard } from "../src/lib/jobs/find.ts";
 import { findLessons, graduateAt, parseGraduates } from "../src/lib/jobs/alumnx.ts";
 import { parseJobs, type Job } from "../src/lib/jobs/parse.ts";
@@ -223,4 +223,16 @@ test("looks for whole words in a title", () => {
   assert.equal(titleMatch("AI/ML Intern", "AI internships"), 1);
   assert.equal(titleMatch("Data and Applied Scientist", "data scientist jobs"), 1);
   assert.equal(titleMatch("Product Manager Intern", "AI intern"), 0);
+});
+
+test("does not ask for a resume it already has, or praise a weak match", () => {
+  const job = (score: number) => ({ title: "AI Engineer", company: "Acme", personal: true, score, matched: ["SQL"], missing: ["Python"], lessons: [] }) as unknown as JobCard;
+  assert.ok(wrongRequest("Please attach your resume so I can give a personal match.", true).length);
+  assert.deepEqual(wrongRequest("Please attach your resume so I can give a personal match.", false), []);
+  assert.deepEqual(wrongRequest("Python is not in your resume.", true), []);
+  assert.ok(wrongPraise("The AI Engineer role is a great option to consider.", [job(48)]).length);
+  assert.deepEqual(wrongPraise("The AI Engineer role is a partial match.", [job(48)]), []);
+  assert.deepEqual(wrongPraise("The AI Engineer role is a great option to consider.", [job(85)]), []);
+  assert.ok(wrongMatch("You have every skill AI Engineer lists for SQL, but you should start by learning Python.", [job(48)]).length);
+  assert.deepEqual(wrongMatch("You have every skill it lists but Python.", [job(48)]), []);
 });

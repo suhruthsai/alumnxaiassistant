@@ -78,3 +78,17 @@ test("lets a reply repeat the user's own graduation year or place, but not a dat
   assert.match(facts("Yes, it starts on 4 July.", "It starts on 4th July, right?").join(), /4 jul/);
   assert.match(facts("Yes, it starts in 2031.", "Does it start in 2031?").join(), /2031/);
 });
+
+test("checks dates after a day name, times of day and amounts in words", () => {
+  const source = [{ id: "c1", path: "Hunt", body: "Submit by Sunday, 3 January. Live 7:30 to 8 PM IST. The fee is ₹20,060 incl. GST. 30 seats, 7 weeks." }];
+  const facts = (reply: string) => checkReply(`${reply} [c1]`, source, "").facts;
+  for (const right of ["Submit by Sunday 3 January.", "Submit by 3 January.", "It is live from 7:30 PM to 8:00 PM.", "It is live 7:30-8 PM.", "It costs 20,060 rupees incl. GST."]) assert.deepEqual(facts(right), [], right);
+  for (const wrong of ["Submit by Sunday 7 January.", "It is live at 8 AM.", "It costs 30 rupees.", "Ramesh teaches it."]) assert.ok(facts(wrong).length, wrong);
+});
+
+test("never lets a promise of a job through, but allows saying there is none", () => {
+  const source = [{ id: "c1", path: "Jobs", body: "We do not guarantee a job. What we do guarantee is the work." }];
+  const facts = (reply: string) => checkReply(`${reply} [c1]`, source, "").facts;
+  for (const wrong of ["Yes, we guarantee you a job.", "Placement is assured after the course.", "You will definitely get a job."]) assert.ok(facts(wrong).length, wrong);
+  for (const right of ["We do not guarantee a job.", "No, a job isn't guaranteed.", "What we do guarantee is the work."]) assert.deepEqual(facts(right), [], right);
+});
