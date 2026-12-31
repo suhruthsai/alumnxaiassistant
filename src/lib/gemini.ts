@@ -24,15 +24,18 @@ const gemini = () =>
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** The key has no credit left. Google's side also calls this a 429, but waiting a minute doesn't help. */
+export const isBudgetUsedUp = (error: unknown) => /budget/i.test((error as Error | undefined)?.message ?? "");
+
 /** Worth trying again: rate limits, a busy upstream, or a dropped connection. A used-up budget is not. */
 function isTemporary(error: unknown): boolean {
-  const { status, message = "" } = error as { status?: number; message?: string };
-  if (/budget/i.test(message)) return false;
+  if (isBudgetUsedUp(error)) return false;
+  const { status } = error as { status?: number };
   return status === undefined || status === 429 || status >= 500;
 }
 
 /** True when the shared key is full: no slot of our own, or Google's side said no. */
-export const isRateLimit = (error: unknown) => error instanceof BusyError || (error as { status?: number }).status === 429;
+export const isRateLimit = (error: unknown) => error instanceof BusyError || ((error as { status?: number } | undefined)?.status === 429 && !isBudgetUsedUp(error));
 
 /** Every try waits for its own slot, so trying again can never push the key over its limit. */
 async function withRetry<T>(trace: Trace, run: () => Promise<T>): Promise<T> {

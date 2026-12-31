@@ -1,11 +1,12 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { addressOf } from "@/lib/address.ts";
+import { failedReply } from "@/lib/agent/failed.ts";
 import { redact } from "@/lib/agent/redact.ts";
 import { judgeQuietChats } from "@/lib/agent/sentiment.ts";
-import { runAgent, type AgentReply } from "@/lib/agent/run.ts";
+import { runAgent } from "@/lib/agent/run.ts";
 import { limits } from "@/lib/config.ts";
-import { isRateLimit, type Trace } from "@/lib/gemini.ts";
+import type { Trace } from "@/lib/gemini.ts";
 import { getProfile, saveProfile } from "@/lib/resume/profile.ts";
 import { MAX_BYTES, readResume, ResumeError } from "@/lib/resume/read.ts";
 import { forgetOldEnquiries } from "@/lib/enquiries.ts";
@@ -32,17 +33,6 @@ async function readRequest(request: Request): Promise<{ body: unknown; file: Fil
   const file = form.get("resume");
   return { body: { conversationId: form.get("conversationId") || null, message: form.get("message") ?? "" }, file: file instanceof File ? file : null };
 }
-
-const failed: AgentReply = {
-  content: "Sorry, I couldn't get an answer just now. Please try again in a minute.",
-  outcome: "error",
-  topic: "Others",
-  sources: [],
-  jobs: [],
-  checks: { verified: 0, rewrites: 0, problems: [] },
-};
-
-const BUSY = "Many people are asking questions right now. Please send that again in a minute.";
 
 const refuse = (message: string, status: number) => Response.json({ error: message }, { status });
 
@@ -123,13 +113,13 @@ export async function POST(request: Request) {
         const reply = await answer()
           .catch((error) => {
             console.error("Agent failed:", (error as Error).message);
-            return isRateLimit(error) ? { ...failed, content: BUSY } : failed;
+            return failedReply(error);
           })
           .finally(() => returnSlots(trace).catch(() => {}));
         send({ type: "done", conversationId: id, userMessage, reply: await saveReply(id, reply, trace) });
       } catch (error) {
         console.error("Could not save the reply:", (error as Error).message);
-        send({ type: "error", message: failed.content });
+        send({ type: "error", message: failedReply().content });
       }
       saved.resolve();
       try {
