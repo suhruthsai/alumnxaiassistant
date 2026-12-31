@@ -43,7 +43,7 @@ await chat("Last week", 10, [{}]);
 
 test("adds up questions, tokens and cost for the chosen days only", async () => {
   const week = await getDashboard(7, now);
-  assert.deepEqual({ ...week.totals, cost: week.totals.cost.toFixed(4) }, { conversations: 2, questions: 6, tokens: 720, cost: "0.0060" });
+  assert.deepEqual({ ...week.totals, cost: week.totals.cost.toFixed(4) }, { conversations: 2, questions: 6, tokens: 720, cost: "0.0060", deletedTokens: 0, deletedCost: 0 });
   assert.equal(week.previous?.questions, 1);
   assert.equal(week.points.length, 7);
   assert.equal(week.points.reduce((n, p) => n + p.questions, 0), 6);
@@ -104,10 +104,12 @@ test("deleting a chat keeps its cost, so the daily limit cannot be reset", async
   assert.equal(await deleteConversation(user, first.id), true);
   assert.equal(await spentToday(), before);
   const week = await getDashboard(7, now);
-  assert.equal(week.totals.tokens, 720);
-  assert.equal(week.totals.questions, 2);
-  // Its questions are gone, so its tokens must not push up the average: two questions of 120 tokens are left.
-  assert.deepEqual({ ...week.perQuestion, cost: week.perQuestion?.cost.toFixed(4) }, { tokens: 120, cost: "0.0010" });
+  // Its four questions are gone, so its tokens are shown apart. Otherwise the average per question would be too high.
+  const { tokens, questions, deletedTokens, cost, deletedCost } = week.totals;
+  assert.deepEqual({ tokens, questions, deletedTokens }, { tokens: 240, questions: 2, deletedTokens: 480 });
+  assert.deepEqual([cost.toFixed(4), deletedCost.toFixed(4)], ["0.0020", "0.0040"]);
+  // The daily chart still has everything that was spent.
+  assert.equal(week.points.reduce((n, p) => n + p.input + p.output, 0), tokens + deletedTokens);
 });
 
 test("days start at midnight in India", () => {
