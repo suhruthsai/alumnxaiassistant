@@ -14,8 +14,10 @@ async function connect(): Promise<Query> {
   const url = env.databaseUrl();
   if (url) {
     const { default: postgres } = await import("postgres");
-    // prepare: false because Supabase's transaction pooler does not support prepared statements.
-    const sql = postgres(url, { prepare: false, max: 5, idle_timeout: 20, onnotice: () => {} });
+    // Supabase's transaction pooler supports neither prepared statements nor several queries in flight on one
+    // connection. Without max_pipeline: 1, parallel queries can hang or get each other's rows.
+    const local = ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
+    const sql = postgres(url, { prepare: false, max_pipeline: 1, max: 5, idle_timeout: 20, ssl: local ? false : "require", onnotice: () => {} });
     return async <T,>(text: string, params: unknown[] = []) => (await sql.unsafe(text, params as never[])) as unknown as T[];
   }
   const { PGlite } = await import("@electric-sql/pglite");
