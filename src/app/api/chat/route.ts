@@ -8,6 +8,7 @@ import { limits } from "@/lib/config.ts";
 import { isRateLimit, type Trace } from "@/lib/gemini.ts";
 import { getProfile, saveProfile } from "@/lib/resume/profile.ts";
 import { MAX_BYTES, readResume, ResumeError } from "@/lib/resume/read.ts";
+import { forgetOldEnquiries } from "@/lib/enquiries.ts";
 import { ensureUserId } from "@/lib/session.ts";
 import { bookAnswer, returnSlots } from "@/lib/slots.ts";
 import { createConversation, forgetOldCounts, getHistory, limitReached, ownsConversation, saveReply, saveUserMessage } from "@/lib/store.ts";
@@ -89,6 +90,7 @@ export async function POST(request: Request) {
 
   after(judgeQuietChats);
   after(forgetOldCounts);
+  after(forgetOldEnquiries);
   // Keeps the server running until the reply is saved, even if the user closes the tab.
   const saved = Promise.withResolvers<void>();
   after(() => saved.promise);

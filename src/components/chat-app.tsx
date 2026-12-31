@@ -5,6 +5,7 @@ import type { Stage } from "@/lib/agent/run.ts";
 import type { ChatEvent, ChatMessage, ConversationSummary } from "@/lib/types.ts";
 import type { Rating } from "@/lib/ratings.ts";
 import type { Profile } from "@/lib/resume/profile.ts";
+import { EnquiryPanel } from "./enquiry-panel.tsx";
 import { ChatInfo, MessageInfo, ProfilePanel } from "./info-panel.tsx";
 import { BackIcon, ChartIcon, Logo, NewChatIcon, PersonIcon, TrashIcon } from "./icons.tsx";
 import { listTime } from "./format.ts";
@@ -28,7 +29,7 @@ export function ChatApp() {
   const [stage, setStage] = useState<Stage | null>(null);
   const [error, setError] = useState<{ text: string; retry?: { text: string; file: File | null } } | null>(null);
   const [chatOpen, setChatOpen] = useState(false); // phones show the list or the chat, not both
-  const [info, setInfo] = useState<string | "chat" | "profile" | null>(null);
+  const [info, setInfo] = useState<string | "chat" | "profile" | "enquiry" | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -170,7 +171,7 @@ export function ChatApp() {
   }
 
   const infoMessage = messages.find((m) => m.id === info);
-  const infoOpen = info === "chat" || info === "profile" || !!infoMessage;
+  const infoOpen = info === "chat" || info === "profile" || info === "enquiry" || !!infoMessage;
 
   return (
     <main className={`app${chatOpen ? " chat-open" : ""}${infoOpen ? " info-open" : ""}`}>
@@ -212,7 +213,7 @@ export function ChatApp() {
             <span><strong>Alumnx AI Labs Assistant</strong><small aria-live="polite">{stage ? stageText[stage] : "online"}</small></span>
           </button>
         </header>
-        <Thread messages={messages} busy={!!stage} loading={loading} onInfo={setInfo} onSuggest={send} onPick={pick} onRate={rate} />
+        <Thread messages={messages} busy={!!stage} loading={loading} onInfo={setInfo} onSuggest={send} onPick={pick} onRate={rate} onEnquire={() => setInfo("enquiry")} />
         {error && (
           <div className="error" role="alert">
             <span>{error.text}</span>
@@ -224,8 +225,8 @@ export function ChatApp() {
       </section>
 
       {infoOpen && (
-        <aside className="info" aria-label={infoMessage ? "Message info" : info === "profile" ? "Your resume profile" : "Chat info"}>
-          {info === "profile" ? <ProfilePanel profile={profile} onClose={() => setInfo(null)} onDelete={removeProfile} /> : infoMessage ? <MessageInfo message={infoMessage} onClose={() => setInfo(null)} /> : <ChatInfo messages={messages} onClose={() => setInfo(null)} onOpen={setInfo} />}
+        <aside className="info" aria-label={infoMessage ? "Message info" : info === "profile" ? "Your resume profile" : info === "enquiry" ? "Ask the team to contact me" : "Chat info"}>
+          {info === "enquiry" ? <EnquiryPanel onClose={() => setInfo(null)} /> : info === "profile" ? <ProfilePanel profile={profile} onClose={() => setInfo(null)} onDelete={removeProfile} /> : infoMessage ? <MessageInfo message={infoMessage} onClose={() => setInfo(null)} /> : <ChatInfo messages={messages} onClose={() => setInfo(null)} onOpen={setInfo} />}
         </aside>
       )}
     </main>

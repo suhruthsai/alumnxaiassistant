@@ -150,7 +150,7 @@ export async function deleteConversation(userId: string, id: string): Promise<bo
 }
 
 /** Counts this message for one visitor or address, and says which limit it breaks, if any. */
-async function countMessage(who: string, perMinute: number, perDay: number): Promise<"minute" | "day" | null> {
+export async function countMessage(who: string, perMinute: number, perDay: number): Promise<"minute" | "day" | null> {
   const rows = await query<{ period: "minute" | "day"; n: number }>(
     `insert into message_counts (who, period, starts) values ($1, 'day', date_trunc('day', now())), ($1, 'minute', date_trunc('minute', now()))
      on conflict (who, period, starts) do update set n = message_counts.n + 1 returning period, n`,

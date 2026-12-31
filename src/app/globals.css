@@ -77,8 +77,8 @@ ul { list-style: none; padding: 0; }
 .bubble footer { flex-wrap: wrap; }
 .bubble footer time { margin-left: 2px; }
 .bar a.icon-button { color: inherit; }
-.feedback { display: flex; gap: 3px; margin-right: auto; padding-right: 10px; }
-.feedback button { display: flex; align-items: center; gap: 5px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; justify-content: center; font-size: 14px; }
+.feedback { display: flex; flex-wrap: wrap; gap: 3px; margin-right: auto; padding-right: 10px; }
+.feedback button { white-space: nowrap; display: flex; align-items: center; gap: 5px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; justify-content: center; font-size: 14px; }
 .feedback:not(.open) button:not(.chosen) span { filter: grayscale(1); opacity: .65; }
 .feedback button:hover { background: var(--hover); }
 .feedback button:hover span { filter: none; opacity: 1; }
@@ -187,3 +187,15 @@ ul { list-style: none; padding: 0; }
   .app.chat-open .chat { display: flex; }
   .back { display: grid; }
 }
+
+.enquiry { display: grid; gap: 14px; }
+.enquiry label { display: grid; gap: 5px; font-size: 14px; font-weight: 500; }
+.enquiry input:not([type]), .enquiry [type="tel"], .enquiry select, .enquiry textarea { width: 100%; padding: 10px 12px; border: 1px solid #8696a0; border-radius: 8px; background: #fff; color: var(--text); font: inherit; font-size: 16px; font-weight: 400; resize: vertical; }
+.enquiry label > [aria-invalid="true"][name] { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.enquiry .tick { display: flex; align-items: flex-start; gap: 10px; min-height: 24px; font-weight: 400; }
+.enquiry .tick input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+.problem { color: var(--danger); font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.row .danger { margin: 0; }
+.ask-team { margin-top: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 18px; color: var(--accent); font-size: 14px; font-weight: 500; }
+.ask-team:hover { background: var(--hover); }

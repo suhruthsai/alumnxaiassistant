@@ -115,6 +115,7 @@ flowchart LR
 ## Privacy and security
 
 - **Resumes are never stored.** The file is read in memory. Name, phone, email, address and links are removed before anything goes to Gemini. Only a short profile is kept (skills, experience, education), and the user can see it and delete it.
+- **Contact requests stay private.** After a reply about programs or joining, a visitor can leave a name and number for the team. They must tick a consent box. The details skip the AI completely, never appear on the open dashboard, can be deleted by the visitor, and are removed after 90 days.
 - **`post_job` can't be called.** The portal's tool for publishing jobs is never shown to the AI, and the code refuses every tool except the two searches. → [`portal.ts`](src/lib/jobs/portal.ts)
 - **Orders hidden in a resume or message are ignored.** A skill counts only if it is really written in the resume.
 - **Secrets stay on the server**, in environment variables. The database keeps only hashes of session tokens.
@@ -148,7 +149,7 @@ For much more traffic, the next steps would be a vector index once the Knowledge
 
 | Command | What it checks | Uses Gemini credit |
 | --- | --- | --- |
-| `npm test` | Fact check, job ranking, resume privacy, request queue, message limits, busy portal, dashboard numbers | No |
+| `npm test` | Fact check, job ranking, resume privacy, contact requests, request queue, message limits, busy portal, dashboard numbers | No |
 | `npm run test:answers` | 50 questions to the running app, about 9 minutes | About $0.06 |
 | `npm run test:jobs` | 96 job searches on the real portal: right city, right skill | No |
 | `npm run test:search` | Whether search finds the right passage for 94 questions | Under $0.01 |

@@ -34,6 +34,9 @@ function Body({ text }: { text: string }) {
   });
 }
 
+/** After a reply about joining, fees or a person, the next step is someone to talk to. Only under the newest reply, so the chat stays calm. */
+const canEnquire = (m: ChatMessage) => m.role === "assistant" && (m.outcome === "contact" || (["Programs & Courses", "Admission & Cohorts"].includes(m.topic ?? "") && m.outcome !== "error"));
+
 /** "3. Our programs > 3.1 AI FDE Accelerator" becomes "AI FDE Accelerator". */
 export const sourceName = (path: string) => path.split(" > ").at(-1)!.replace(/^[\d.]+\s+/, "");
 
@@ -47,9 +50,9 @@ function SlowNote() {
   return <p role="status" className={slow ? "notice" : undefined}>{slow && "Many people are asking right now. Your answer is on its way and can take up to a minute."}</p>;
 }
 
-type Props = { messages: ChatMessage[]; busy: boolean; loading: boolean; onInfo: (id: string) => void; onSuggest: (text: string) => void; onPick: () => void; onRate: (id: string, rating: Rating | null) => void };
+type Props = { messages: ChatMessage[]; busy: boolean; loading: boolean; onInfo: (id: string) => void; onSuggest: (text: string) => void; onPick: () => void; onRate: (id: string, rating: Rating | null) => void; onEnquire: () => void };
 
-export function Thread({ messages, busy, loading, onInfo, onSuggest, onPick, onRate }: Props) {
+export function Thread({ messages, busy, loading, onInfo, onSuggest, onPick, onRate, onEnquire }: Props) {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Braces matter: newer browsers return a promise here, and React would treat it as a cleanup function.
@@ -86,6 +89,7 @@ export function Thread({ messages, busy, loading, onInfo, onSuggest, onPick, onR
                   <ShieldIcon /><span>{[...new Set(m.sources.map((s) => sourceName(s.path)))].join(" · ")}</span>
                 </button>
               )}
+              {i === messages.length - 1 && canEnquire(m) && <button className="ask-team" onClick={onEnquire}>Ask the team to contact me</button>}
               <footer>
                 {!mine && <Feedback value={m.feedback ?? null} open={i === messages.length - 1} onRate={(rating) => onRate(m.id, rating)} />}
                 {!mine && m.outcome !== "error" && <button className="info-button" onClick={() => onInfo(m.id)} aria-label="Message info: sources, tokens and cost" title="Message info"><InfoIcon /></button>}

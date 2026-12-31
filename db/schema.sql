@@ -152,3 +152,18 @@ alter table message_counts enable row level security;
 
 -- The dashboard and the sentiment judge start from the newest chats instead of reading all of them.
 create index if not exists conversations_updated on conversations (updated_at desc);
+
+-- People who asked the team to contact them. This is the only table that holds a name and a phone number, typed in for this purpose.
+-- It is never sent to the AI and never shown on the open dashboard. Asking again with the same number updates the row.
+create table if not exists enquiries (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references users(id) on delete cascade,
+  name       text not null,
+  phone      text not null,
+  interest   text not null,
+  note       text not null default '',
+  status     text not null default 'new' check (status in ('new', 'done')),
+  created_at timestamptz not null default now(),
+  unique (user_id, phone)
+);
+alter table enquiries enable row level security;

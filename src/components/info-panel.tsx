@@ -22,7 +22,7 @@ const outcomes: Record<string, string> = {
   blocked: "Stopped by the fact check, so it didn't guess",
 };
 
-function Header({ title, onClose }: { title: string; onClose: () => void }) {
+export function Header({ title, onClose }: { title: string; onClose: () => void }) {
   return <header className="bar"><button className="icon-button" onClick={onClose} aria-label={`Close ${title}`}><CloseIcon /></button><h2>{title}</h2></header>;
 }
 
