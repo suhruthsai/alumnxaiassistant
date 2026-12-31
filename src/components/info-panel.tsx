@@ -130,6 +130,7 @@ export function ChatInfo({ messages, onClose, onOpen }: { messages: ChatMessage[
     <>
       <Header title="Chat info" onClose={onClose} />
       <div className="info-body">
+        <p className="hint">This chat is with an AI assistant and appears on the open dashboard, so please don't share private details.</p>
         {!replies.length ? <p className="hint">Send a message to see its tokens and cost here.</p> : (
           <>
             <section className="totals">

@@ -65,8 +65,9 @@ export function Thread({ messages, busy, loading, onInfo, onSuggest, onPick, onR
 
   return (
     <div className="thread" role="log" aria-label="Messages">
-      <p className="notice">AI assistant. Answers come from the Alumnx Knowledge Base and jobs portal, and are fact-checked. Chats are shown on the open dashboard, so please don't share private details.</p>
       {loading && <p className="notice">Opening chat…</p>}
+      {/* People must know this before they type. Once the chat has started, Chat info still says it. */}
+      {!messages.length && !loading && <p className="notice">AI assistant. Chats here are public, so please don't share private details.</p>}
       {!messages.length && !loading && (
         <div className="welcome">
           <div className="bubble theirs"><Body text={"Hi! 👋 I can help with Alumnx programs, fees, dates and AI career advice.\nSend your resume and I'll find jobs that really fit you.\nAsk in English, తెలుగు or हिन्दी."} /></div>
