@@ -16,6 +16,8 @@ export type ConversationRow = {
 export type Dashboard = {
   totals: Totals;
   previous: Totals | null;
+  /** The average for chats that still exist. A deleted chat leaves its cost behind but not its questions. */
+  perQuestion: { tokens: number; cost: number } | null;
   points: Point[];
   hourly: boolean;
   topics: { name: string; count: number }[];
@@ -55,10 +57,11 @@ export async function getDashboard(days: number, now = new Date()): Promise<Dash
   const since = [from.toISOString()];
   // Which hour or day a row belongs to, counted from the start of the range.
   const slot = `floor(extract(epoch from created_at - $1::timestamptz) * 1000 / ${step})::int`;
-  const [totals, previous, asked, used, topics, outcomes, [corrected], [mood], stages, gaps, conversations] = await Promise.all([
+  const [totals, previous, [kept], asked, used, topics, outcomes, [corrected], [mood], stages, gaps, conversations] = await Promise.all([
     totalsBetween(from, now),
     // The same stretch of time before, up to the same hour, so half of today is not compared with all of yesterday.
     totalsBetween(before, new Date(now.getTime() - (from.getTime() - before.getTime()))),
+    query<{ tokens: number; cost: number }>("select coalesce(sum(input_tokens + output_tokens), 0)::float8 as tokens, coalesce(sum(cost_usd), 0)::float8 as cost from llm_calls where conversation_id is not null and created_at >= $1::timestamptz", since),
     query<{ slot: number; n: number }>(`select ${slot} as slot, count(*)::int as n from messages where role = 'user' and created_at >= $1::timestamptz group by 1`, since),
     query<{ slot: number; input: number; output: number; cost: number }>(`select ${slot} as slot, sum(input_tokens)::float8 as input, sum(output_tokens)::float8 as output, sum(cost_usd)::float8 as cost from llm_calls where created_at >= $1::timestamptz group by 1`, since),
     query<{ name: string; count: number }>(`select coalesce(m.topic, 'Others') as name, count(*)::int as count from messages m where ${REPLY} and m.created_at >= $1::timestamptz group by 1 order by 2 desc, 1`, since),
@@ -94,6 +97,7 @@ export async function getDashboard(days: number, now = new Date()): Promise<Dash
   return {
     totals,
     previous: previous.questions ? previous : null,
+    perQuestion: totals.questions ? { tokens: kept.tokens / totals.questions, cost: kept.cost / totals.questions } : null,
     points,
     hourly: days === 1,
     topics,

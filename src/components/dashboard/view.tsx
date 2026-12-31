@@ -47,7 +47,7 @@ function Bars({ rows, show = (n) => String(n), all }: { rows: { name: string; va
 }
 
 export function DashboardView({ data, range, spent, limit }: { data: Dashboard; range: RangeKey; spent: number; limit: number }) {
-  const { totals, previous } = data;
+  const { totals, previous, perQuestion } = data;
   const period = asRange(range).days === 1 ? "yesterday by now" : `the ${asRange(range).days} days before`;
   const replies = data.outcomes.reduce((n, o) => n + o.count, 0);
   const typed = data.topics.reduce((n, t) => n + t.count, 0);
@@ -61,8 +61,8 @@ export function DashboardView({ data, range, spent, limit }: { data: Dashboard; 
           <section className="kpis" aria-label="Totals">
             <Kpi label="Conversations" value={compact(totals.conversations)} now={totals.conversations} before={previous?.conversations} period={period} />
             <Kpi label="Questions" value={compact(totals.questions)} now={totals.questions} before={previous?.questions} period={period} note={totals.conversations ? `${(totals.questions / totals.conversations).toFixed(1)} per conversation` : undefined} />
-            <Kpi label="Tokens" value={compact(totals.tokens)} now={totals.tokens} before={previous?.tokens} period={period} note={totals.questions ? `${compact(Math.round(totals.tokens / totals.questions))} per question` : undefined} />
-            <Kpi label="Estimated cost" value={money(totals.cost)} now={totals.cost} before={previous?.cost} period={period} note={totals.questions ? `${money(totals.cost / totals.questions)} per question` : undefined} />
+            <Kpi label="Tokens" value={compact(totals.tokens)} now={totals.tokens} before={previous?.tokens} period={period} note={perQuestion ? `${compact(Math.round(perQuestion.tokens))} per question` : undefined} />
+            <Kpi label="Estimated cost" value={money(totals.cost)} now={totals.cost} before={previous?.cost} period={period} note={perQuestion ? `${money(perQuestion.cost)} per question` : undefined} />
           </section>
 
           <section className="card wide">
@@ -84,12 +84,12 @@ export function DashboardView({ data, range, spent, limit }: { data: Dashboard; 
 
           <section className="card">
             <h2>Tokens per {data.hourly ? "hour" : "day"}</h2>
-            <p className="sub">Input and output together</p>
+            <p className="sub">Input and output together, including deleted chats</p>
             <Columns points={data.points} hourly={data.hourly} kind="tokens" />
           </section>
           <section className="card">
             <h2>Cost per {data.hourly ? "hour" : "day"}</h2>
-            <p className="sub">US dollars, estimated from Google's list prices</p>
+            <p className="sub">US dollars at Google's list prices, including deleted chats</p>
             <Columns points={data.points} hourly={data.hourly} kind="cost" />
           </section>
 

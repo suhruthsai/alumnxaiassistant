@@ -35,13 +35,14 @@ export function Columns({ points, hourly, kind }: Props) {
       <div className="columns" tabIndex={0} role="group" aria-label={`${kind === "cost" ? "Cost" : "Tokens"} per ${hourly ? "hour" : "day"}. Use the left and right arrow keys to read each one.`} onKeyDown={move} onFocus={(e) => { if (e.target.matches(":focus-visible")) setActive(points.length - 1); }} onBlur={() => setActive(null)} onPointerLeave={() => setActive(null)}>
         {[1, 0.5, 0].map((part) => <div key={part} className="grid" style={{ bottom: `calc(var(--axis) + (100% - var(--axis)) * ${part} * .92)` }}><span>{show(top * part)}</span></div>)}
         <div className={points.length > 10 ? "slots many" : "slots"}>
-          {points.map((p, i) => (
-            <div key={p.at} className={i === active ? "slot active" : "slot"} onPointerEnter={() => setActive(i)}>
+          {points.map((p, i) => {
+            // Counted from the right, so the newest day always has its name. A narrow chart hides every second name.
+            const back = points.length - 1 - i;
+            return <div key={p.at} className={i === active ? "slot active" : "slot"} onPointerEnter={() => setActive(i)}>
               <div className="plot"><i style={{ height: `${(valueOf(p, kind) / top) * 92}%` }} /></div>
-              {/* Counted from the right, so the newest day always has its name. */}
-              <span>{(points.length - 1 - i) % every === 0 ? slotLabel(p.at, hourly) : ""}</span>
-            </div>
-          ))}
+              <span className={(back / every) % 2 === 1 ? "second" : undefined}>{back % every === 0 ? slotLabel(p.at, hourly) : ""}</span>
+            </div>;
+          })}
         </div>
         {point && active !== null && (
           <div className="tip" role="status" style={active < points.length / 2 ? { left: `calc(var(--ticks) + (100% - var(--ticks)) * ${(active + 1) / points.length})` } : { right: `calc((100% - var(--ticks)) * ${(points.length - active) / points.length})` }}>

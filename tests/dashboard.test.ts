@@ -106,6 +106,8 @@ test("deleting a chat keeps its cost, so the daily limit cannot be reset", async
   const week = await getDashboard(7, now);
   assert.equal(week.totals.tokens, 720);
   assert.equal(week.totals.questions, 2);
+  // Its questions are gone, so its tokens must not push up the average: two questions of 120 tokens are left.
+  assert.deepEqual({ ...week.perQuestion, cost: week.perQuestion?.cost.toFixed(4) }, { tokens: 120, cost: "0.0010" });
 });
 
 test("days start at midnight in India", () => {
