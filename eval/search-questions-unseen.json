@@ -1,0 +1,22 @@
+[
+  {"q": "I want to switch from testing to an AI role, what should I study first?", "need": "Get comfortable with LLM APIs"},
+  {"q": "steps to become ai engineer", "need": "Get comfortable with LLM APIs"},
+  {"q": "Did your past students get placed?", "need": ["Deepanshu Sonwane", "Vishal Pund"]},
+  {"q": "where do your alumni work now", "need": ["Deepanshu Sonwane", "Vishal Pund"]},
+  {"q": "success stories", "need": ["Deepanshu Sonwane", "Vishal Pund"]},
+  {"q": "how many weeks is the program", "need": "18 Jan to 26 Feb 2027"},
+  {"q": "Can I attend from home or do I need to come to Hyderabad?", "need": ["live 6-week", "in person"]},
+  {"q": "what if I have a doubt after class", "need": "TA support for doubts"},
+  {"q": "syllabus", "need": "Week: Week"},
+  {"q": "Is there GST on the fees?", "need": "₹20,060"},
+  {"q": "do you give placement assistance", "need": ["Placement training and mock interviews: Standard", "₹25,000", "We do not guarantee a job"]},
+  {"q": "why should I choose FDE over a normal developer job", "need": "It rewards people who can both code and communicate"},
+  {"q": "What questions will they ask in an AI interview?", "need": "Be ready to explain every project"},
+  {"q": "how do I make my github look good to recruiters", "need": "Solve a real problem"},
+  {"q": "I am a manager with 15 years experience, what is useful for me?", "need": ["Senior leaders and managers", "5 leaders per cohort"]},
+  {"q": "Can a team of two take part in the hunt?", "need": ["Solo individual", "individual challenge"]},
+  {"q": "what do I need to submit for the talent hunt", "need": "Submit deliverables"},
+  {"q": "who started this company", "need": "Vijender"},
+  {"q": "no coding background, can i join", "need": "No prior AI experience is needed"},
+  {"q": "should I learn RAG or fine tuning", "need": "Treating RAG and fine-tuning as the same"}
+]

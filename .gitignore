@@ -1,0 +1,16 @@
+# Secrets: only the empty example may be committed
+.env
+.env.*
+!.env.example
+
+node_modules/
+.next/
+.vercel/
+.data/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local tool settings and leftovers
+.claude/
+AGENTS.md
+scripts/tmp-read.ts

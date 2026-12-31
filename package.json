@@ -1,0 +1,46 @@
+{
+  "name": "alumnx-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "db:setup": "node --env-file=.env.local --import tsx scripts/setup-db.ts",
+    "kb:index": "node --env-file=.env.local --import tsx scripts/index-kb.ts",
+    "test:jobs": "node --env-file=.env.local --import tsx scripts/test-jobs.ts",
+    "test:search": "node --env-file=.env.local --import tsx scripts/test-search.ts",
+    "test:sentiment": "node --env-file=.env.local --import tsx scripts/test-sentiment.ts",
+    "test:answers": "node --env-file=.env.local --import tsx scripts/test-answers.ts",
+    "smoke": "node --import tsx scripts/smoke.ts",
+    "smoke:jobs": "node --import tsx scripts/smoke-jobs.ts",
+    "make:resumes": "node --import tsx scripts/make-resumes.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-pgvector": "^0.2.0",
+    "@google/genai": "^3.12.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "mammoth": "^1.13.1",
+    "next": "^16.5.3",
+    "postgres": "^4.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "unpdf": "^3.1.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jszip": "^3.10.2",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
