@@ -46,3 +46,32 @@ export const jobTexts: Record<"needResume" | "portalDown" | "fullDetails" | "fou
     devanagari: "अभी आपके लिए सही नौकरी नहीं मिली। कोई और रोल या शहर बताएं, या alumnx.com/jobs देखें।",
   },
 };
+
+type Advice = { best: (job: string, partial: boolean) => string; unpaid: string; has: (skills: string) => string; lacks: (skills: string) => string; week: (week: number, skills: string) => string; separately: (skills: string) => string };
+/** Short labels instead of full grammar, so any skill name fits in all three languages. */
+export const jobAdvice: Record<Script, Advice> = {
+  latin: {
+    best: (job, partial) => (partial ? `The closest job right now is ${job}, but it is only a partial match.` : `The job that fits you best right now is ${job}.`),
+    unpaid: "It is unpaid.",
+    has: (skills) => `Skills you already have: ${skills}.`,
+    lacks: (skills) => `Missing from your resume: ${skills}.`,
+    week: (week, skills) => `Week ${week} of the AI FDE Accelerator teaches ${skills}.`,
+    separately: (skills) => `Learn separately: ${skills}.`,
+  },
+  telugu: {
+    best: (job, partial) => (partial ? `ప్రస్తుతం మీకు దగ్గరగా ఉన్న ఉద్యోగం: ${job}. కానీ ఇది పాక్షికంగా మాత్రమే సరిపోతుంది.` : `ప్రస్తుతం మీకు బాగా సరిపోయే ఉద్యోగం: ${job}.`),
+    unpaid: "దీనికి జీతం లేదు.",
+    has: (skills) => `మీకు ఇప్పటికే ఉన్న స్కిల్స్: ${skills}.`,
+    lacks: (skills) => `మీ రెజ్యూమెలో లేని స్కిల్స్: ${skills}.`,
+    week: (week, skills) => `AI FDE Accelerator Week ${week} లో నేర్పేవి: ${skills}.`,
+    separately: (skills) => `విడిగా నేర్చుకోవాల్సినవి: ${skills}.`,
+  },
+  devanagari: {
+    best: (job, partial) => (partial ? `अभी आपके सबसे करीब की नौकरी: ${job}। लेकिन यह सिर्फ़ आंशिक रूप से मेल खाती है।` : `अभी आपके लिए सबसे सही नौकरी: ${job}।`),
+    unpaid: "इसमें वेतन नहीं है।",
+    has: (skills) => `आपके पास पहले से ये स्किल्स हैं: ${skills}।`,
+    lacks: (skills) => `आपके रेज़्यूमे में ये स्किल्स नहीं हैं: ${skills}।`,
+    week: (week, skills) => `AI FDE Accelerator के Week ${week} में सिखाया जाता है: ${skills}।`,
+    separately: (skills) => `अलग से सीखें: ${skills}।`,
+  },
+};

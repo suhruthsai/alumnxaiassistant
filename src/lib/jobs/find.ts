@@ -68,7 +68,7 @@ export function describeJob(job: JobCard): string {
     !job.personal && job.missing.length && `Skills the job lists: ${job.missing.join(", ")}`,
     job.personal && job.missing.length && `Skills the job lists that are not in the resume: ${job.missing.join(", ")}`,
     job.personal && job.missing.length > job.lessons.length &&
-      `No Accelerator week teaches: ${job.missing.filter((s) => !job.lessons.some((l) => l.skill === s)).join(", ")}`,
+      `To learn separately, because no Accelerator week teaches it: ${job.missing.filter((s) => !job.lessons.some((l) => l.skill === s)).join(", ")}`,
     job.personal && job.matched.length && !job.missing.length && "The user already has every skill this job lists, so there is nothing to learn for it",
     ...job.lessons.map((l) => `${l.skill} is taught in Week ${l.week} (${l.theme}) of the AI FDE Accelerator`),
     job.graduatesIn && `This is a full-time job and the user graduates in ${job.graduatesIn}, so they should check the joining date before applying`,

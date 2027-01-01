@@ -130,13 +130,16 @@ export async function runAgent(input: AgentInput): Promise<AgentReply> {
     passages = await searchAll(trace, questions);
   }
 
+  const jobsSeen = history.flatMap((turn) => turn.shownJobs ?? []);
   // "What should I learn next?" deserves an answer about this person, not about everyone.
-  const gaps = [...new Set(history.flatMap((turn) => turn.shownJobs ?? []).flatMap((job) => (job.personal ? [...job.lessons.map((l) => `${l.skill} (taught in Week ${l.week} of the AI FDE Accelerator)`), ...job.missing.filter((s) => !job.lessons.some((l) => l.skill === s))] : [])))].slice(0, 6);
+  const gaps = [...new Set(jobsSeen.flatMap((job) => (job.personal ? [...job.lessons.map((l) => `${l.skill} (taught in Week ${l.week} of the AI FDE Accelerator)`), ...job.missing.filter((s) => !job.lessons.some((l) => l.skill === s))] : [])))].slice(0, 6);
   const wantsToLearn = /\b(learn|skills?|improve|upskill|prepare|gaps?)\b|nerchuk|seekh|నేర్చ|నైపుణ్య|सीख|स्किल/i.test(message);
   const aboutUser = profile && (topic === "Career Guidance" || wantsToLearn) ? `${profileSummary(profile)}${gaps.length ? ` Skills that jobs shown to them list and their resume does not: ${gaps.join(", ")}.` : ""}` : null;
 
   onStage("writing");
-  evidence = aboutUser ? [...passages, { id: "user", path: "", body: aboutUser }] : passages;
+  // The advice may name the jobs they were shown. Only the names: a number in a job title proves nothing about Alumnx.
+  const jobNames = jobsSeen.map((job) => `${job.title} ${job.company ?? ""}`.replace(/\d+/g, " ")).join(". ");
+  evidence = aboutUser ? [...passages, { id: "user", path: "", body: `${aboutUser} ${jobNames}` }] : passages;
   const result = wantsPerson ? { contact, note: "Nothing was sent to the team. The user has to contact them." } : { chunks: passages.map((p) => ({ id: p.id, section: p.path, text: p.body })) };
   const asked = choice.candidates?.[0]?.content;
   if (asked && call) {
@@ -144,7 +147,6 @@ export async function runAgent(input: AgentInput): Promise<AgentReply> {
   }
 
   const gapNames = gaps.map((gap) => gap.replace(/ \(taught.*$/, ""));
-  const jobsSeen = history.flatMap((turn) => turn.shownJobs ?? []);
   const personal = (text: string) => [
     ...(aboutUser && wantsToLearn && gapNames.length && !gapNames.some((gap) => mentions(text, gap)) ? [`start with the skills this user is missing for the jobs shown to them: ${gaps.join(", ")}`] : []),
     ...(aboutUser ? wrongReason(stripCitations(text), jobsSeen) : []),

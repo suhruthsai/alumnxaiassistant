@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { wrongAdvice, wrongLesson, wrongMatch, wrongPay, wrongPraise, wrongReason, wrongRequest } from "../src/lib/agent/jobs-reply.ts";
+import { plainAdvice, tidy, wrongAdvice, wrongLesson, wrongMatch, wrongPay, wrongPraise, wrongReason, wrongRequest } from "../src/lib/agent/jobs-reply.ts";
 import type { JobCard } from "../src/lib/jobs/find.ts";
 import { findLessons, graduateAt, parseGraduates } from "../src/lib/jobs/alumnx.ts";
 import { parseJobs, type Job } from "../src/lib/jobs/parse.ts";
@@ -259,7 +259,35 @@ test("never gives a skill the course doesn't teach as the reason to join it", ()
   good("To go further, learn Generative AI in Week 1 of the AI FDE Accelerator.", cornerstone);
   good("Learn LangChain, one of the skills it lists, in Week 2 of the Accelerator.", databeat);
   good("For the Data Scientist role, learn AI in Week 1 of the Accelerator.", shown("Data Scientist", "X", 70, [], ["AI", "Data Scientist"], [lesson("AI", 1)]));
+  good("AI Automation Engineer కోసం FastAPI ని విడిగా నేర్చుకోండి మరియు Week 2 of the AI FDE Accelerator లో LangChain, LangGraph నేర్చుకోవచ్చు.", databeat);
+  good("LangChain के लिए Week 2 of the AI FDE Accelerator देखें और FastAPI अलग से सीखें।", databeat);
+  bad("FastAPI, LangChain నేర్చుకోవడానికి Week 2 of the AI FDE Accelerator చూడండి.", databeat);
+  bad("FastAPI और LangChain के लिए Week 2 of the AI FDE Accelerator देखें।", databeat);
   good("The Accelerator covers all the skills it lists, starting with LangChain in Week 2.", shown("AI Engineer", "X", 70, [], ["LangChain", "LangGraph"], [lesson("LangChain", 2), lesson("LangGraph", 2)]));
+});
+
+test("the line written by code is personal and passes every check", () => {
+  assert.equal(plainAdvice([bajaj, iqvia], "latin"), "The job that fits you best right now is Data Scientist, Bajaj General Insurance. Skills you already have: Machine Learning, SQL. Missing from your resume: Mathematical Modelling, AI. Week 1 of the AI FDE Accelerator teaches AI. Learn separately: Mathematical Modelling.");
+  assert.match(plainAdvice([shown("Analyst", "X", 50, [], ["SAP"])], "latin"), /only a partial match/);
+  assert.equal(plainAdvice([{ ...bajaj, personal: false }], "latin"), "These are the jobs that fit best right now.");
+  for (const script of ["latin", "telugu", "devanagari"] as const) for (const card of [iqvia, bajaj, databeat, cornerstone]) {
+    const line = plainAdvice([card], script);
+    assert.deepEqual([wrongReason, wrongLesson, wrongAdvice, wrongMatch, wrongPraise, wrongPay].flatMap((check) => check(line, [card])), [], line);
+  }
+});
+
+test("never asks for a resume that is already here, in any language", () => {
+  for (const reply of ["कृपया अपना resume साझा करें ताकि मैं बेहतर मिलान ढूंढ सकूं।", "దయచేసి మీ resume పంపండి.", "Please attach your resume."]) {
+    assert.ok(wrongRequest(reply, true).length, reply);
+    assert.deepEqual(wrongRequest(reply, false), []);
+  }
+  assert.deepEqual(wrongRequest("resume साझा करने के लिए धन्यवाद।", true), []);
+});
+
+test("drops a list that repeats the cards, and a wrong Telugu word", () => {
+  assert.equal(tidy("Both fit you.\n\n1. Data Scientist at Bajaj General Insurance\n2. AI/ML Intern at IQVIA", [bajaj, iqvia]), "Both fit you.");
+  assert.equal(tidy("Data Scientist at Bajaj General Insurance is a good match.\n\nLearn SQL.", [bajaj]), "Data Scientist at Bajaj General Insurance is a good match.\n\nLearn SQL.");
+  assert.equal(tidy("ఈ ఉద్యమం మీకు సరిపోతుంది.", []), "ఈ ఉద్యోగం మీకు సరిపోతుంది.");
 });
 
 test("the name of the course does not count as teaching AI", () => {
