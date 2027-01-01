@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { wrongAdvice, wrongLesson, wrongMatch, wrongPay, wrongPraise, wrongRequest } from "../src/lib/agent/jobs-reply.ts";
+import { wrongAdvice, wrongLesson, wrongMatch, wrongPay, wrongPraise, wrongReason, wrongRequest } from "../src/lib/agent/jobs-reply.ts";
 import type { JobCard } from "../src/lib/jobs/find.ts";
 import { findLessons, graduateAt, parseGraduates } from "../src/lib/jobs/alumnx.ts";
 import { parseJobs, type Job } from "../src/lib/jobs/parse.ts";
@@ -235,4 +235,45 @@ test("does not ask for a resume it already has, or praise a weak match", () => {
   assert.deepEqual(wrongPraise("The AI Engineer role is a great option to consider.", [job(85)]), []);
   assert.ok(wrongMatch("You have every skill AI Engineer lists for SQL, but you should start by learning Python.", [job(48)]).length);
   assert.deepEqual(wrongMatch("You have every skill it lists but Python.", [job(48)]), []);
+});
+
+/** The jobs and the words of real replies, so the mistakes people saw cannot come back. */
+const lesson = (skill: string, week: number) => ({ skill, week, theme: "", chunkId: "c1" });
+const shown = (title: string, company: string, score: number, matched: string[], missing: string[], lessons: JobCard["lessons"] = []) => ({ title, company, score, matched, missing, lessons, personal: true }) as unknown as JobCard;
+const iqvia = shown("AI/ML Intern", "IQVIA", 79, ["Python", "Machine Learning"], ["Statistics"]);
+const bajaj = shown("Data Scientist", "Bajaj General Insurance", 69, ["Machine Learning", "SQL"], ["Mathematical Modelling", "AI"], [lesson("AI", 1)]);
+const databeat = shown("AI Automation Engineer", "DataBeat", 65, ["Python", "SQL"], ["LangChain", "FastAPI", "LangGraph"], [lesson("LangChain", 2), lesson("LangGraph", 2)]);
+const cornerstone = shown("Associate AI Engineer", "Cornerstone", 75, ["Java", "Node.js"], ["GO", "Generative AI"], [lesson("Generative AI", 1)]);
+
+test("never gives a skill the course doesn't teach as the reason to join it", () => {
+  const bad = (reply: string, ...cards: JobCard[]) => assert.ok(wrongReason(reply, cards).length, reply);
+  const good = (reply: string, ...cards: JobCard[]) => assert.deepEqual(wrongReason(reply, cards), [], reply);
+  bad("For the Bajaj General Insurance role, you should focus on learning AI through our AI FDE Accelerator, as you are missing Mathematical Modelling.", iqvia, bajaj);
+  bad("You are missing Mathematical Modeling, so join the Accelerator to learn AI.", bajaj);
+  bad("The DataBeat position is a good match, though you should first learn LangChain through the AI FDE Accelerator to cover the skills it lists.", iqvia, databeat);
+  bad("Our Accelerator teaches LangChain and closes all the gaps.", databeat);
+  bad("Learn LangGraph and FastAPI in Week 2 of the Accelerator.", databeat);
+
+  good("For the Bajaj General Insurance role, learn AI first, which is taught in Week 1 of the AI FDE Accelerator. Mathematical Modelling is also missing, so learn that separately.", iqvia, bajaj);
+  good("For the Cornerstone role, you should focus on learning Generative AI, which is covered in Week 1 of the AI FDE Accelerator, while GO remains a skill to pick up separately.", iqvia, cornerstone);
+  good("To go further, learn Generative AI in Week 1 of the AI FDE Accelerator.", cornerstone);
+  good("Learn LangChain, one of the skills it lists, in Week 2 of the Accelerator.", databeat);
+  good("For the Data Scientist role, learn AI in Week 1 of the Accelerator.", shown("Data Scientist", "X", 70, [], ["AI", "Data Scientist"], [lesson("AI", 1)]));
+  good("The Accelerator covers all the skills it lists, starting with LangChain in Week 2.", shown("AI Engineer", "X", 70, [], ["LangChain", "LangGraph"], [lesson("LangChain", 2), lesson("LangGraph", 2)]));
+});
+
+test("the name of the course does not count as teaching AI", () => {
+  assert.ok(wrongLesson("Mathematical Modelling is covered in the AI FDE Accelerator.", [bajaj]).length);
+  assert.deepEqual(wrongLesson("Learn AI in Week 1 of the AI FDE Accelerator.", [bajaj]), []);
+});
+
+test("calls a job great only when most of its skills match", () => {
+  const both = [iqvia, bajaj];
+  assert.ok(wrongPraise("The AI/ML Intern role at IQVIA and the Data Scientist role at Bajaj General Insurance are great options for you.", both).length);
+  assert.deepEqual(wrongPraise("The AI/ML Intern role at IQVIA is a great match, and the Data Scientist role at Bajaj General Insurance is a good option.", both), []);
+  assert.deepEqual(wrongPraise("The DataBeat position is a good match.", [databeat]), []);
+  assert.deepEqual(wrongPraise("The DataBeat position is not a great match.", [databeat]), []);
+  assert.ok(wrongPraise("IQVIA fits well. Acme is a great option too.", [iqvia, shown("AI Engineer", "Acme", 48, [], ["Python"])]).length);
+  // Without a resume there is no match to praise or doubt.
+  assert.deepEqual(wrongPraise("These are great options.", [{ ...bajaj, personal: false }]), []);
 });

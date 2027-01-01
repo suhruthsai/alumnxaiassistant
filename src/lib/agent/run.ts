@@ -8,7 +8,7 @@ import { citiesNamed } from "../jobs/places.ts";
 import { mentions } from "../jobs/skills.ts";
 import { ResumeError } from "../resume/read.ts";
 import { checkReply, stripCitations } from "./check.ts";
-import { explainJob, replyWithJobs } from "./jobs-reply.ts";
+import { explainJob, replyWithJobs, wrongReason } from "./jobs-reply.ts";
 import { dontKnow, replyStyle, scriptOf } from "./language.ts";
 import { systemPrompt } from "./prompt.ts";
 import { asTopic, shownJobTool, toolDeclarations, type Topic } from "./tools.ts";
@@ -144,8 +144,11 @@ export async function runAgent(input: AgentInput): Promise<AgentReply> {
   }
 
   const gapNames = gaps.map((gap) => gap.replace(/ \(taught.*$/, ""));
-  const personal = (text: string) =>
-    aboutUser && wantsToLearn && gapNames.length && !gapNames.some((gap) => mentions(text, gap)) ? [`start with the skills this user is missing for the jobs shown to them: ${gaps.join(", ")}`] : [];
+  const jobsSeen = history.flatMap((turn) => turn.shownJobs ?? []);
+  const personal = (text: string) => [
+    ...(aboutUser && wantsToLearn && gapNames.length && !gapNames.some((gap) => mentions(text, gap)) ? [`start with the skills this user is missing for the jobs shown to them: ${gaps.join(", ")}`] : []),
+    ...(aboutUser ? wrongReason(stripCitations(text), jobsSeen) : []),
+  ];
   const write = async () => (await generate(trace, "write_reply", contents, { systemInstruction: systemPrompt, tools, toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.NONE } } })).text?.trim() ?? "";
   let reply = await write();
   onStage("checking");

@@ -7,7 +7,7 @@ const ALIASES: Record<string, string> = {
   "ai agent": "ai agents", agents: "ai agents", "retrieval augmented generation": "rag", "retrieval / rag": "rag", ml: "machine learning", dl: "deep learning", "ai/ml": "machine learning",
   "natural language processing": "nlp", sklearn: "scikit-learn", "scikit learn": "scikit-learn", springboot: "spring boot", "rest api": "rest apis", rest: "rest apis", "restful apis": "rest apis",
   "model context protocol": "mcp", "vector database": "vector databases", "vector db": "vector databases", "prompting": "prompt engineering", "power bi": "powerbi", "html5": "html", css3: "css",
-  "google agent development kit": "google adk", adk: "google adk", "relational databases": "sql", "amazon ec2": "aws", "ci cd": "ci/cd", "spark": "apache spark", kafka: "apache kafka", "data structures and algorithms": "dsa",
+  "google agent development kit": "google adk", adk: "google adk", "relational databases": "sql", "amazon ec2": "aws", "ci cd": "ci/cd", "spark": "apache spark", kafka: "apache kafka", "data structures and algorithms": "dsa", "mathematical modeling": "mathematical modelling",
 };
 
 /** Knowing the first really does show the second: nobody uses Spring Boot without Java. */
