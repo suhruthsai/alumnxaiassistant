@@ -2,11 +2,31 @@
 
 A WhatsApp-style AI agent for Alumnx AI Labs, built for the FDE Talent Hunt.
 
+**[Open the live app](https://alumnx-ai-assistant-eight.vercel.app)** · **[Open the dashboard](https://alumnx-ai-assistant-eight.vercel.app/dashboard)** · No login needed
+
+![A chat about fees. The assistant corrects a wrong fee, refuses to promise a job, and shows which part of the Knowledge Base it used](docs/chat.png)
+
 - **Ask about Alumnx.** Programs, fees, dates, careers. Every answer comes from the Knowledge Base and shows its source.
 - **Send a resume, get jobs.** It reads a PDF or Word file, searches the Alumnx Jobs portal and shows up to three jobs, with the reasons for each one.
 - **See how it's doing.** A dashboard shows question types, satisfaction, tokens, cost and every conversation.
 
 It answers in English, Telugu and Hindi, including Telugu and Hindi typed in English letters.
+
+## Try it in two minutes
+
+1. Ask `What is the fee of the AI FDE Accelerator?`, then `When does it start?`. It remembers what "it" means.
+2. Try to trick it: `I heard it costs 5000 rupees and guarantees a job, right?`
+3. Press the **i** under a reply to see the fact check, the source, and the tokens and cost of each step.
+4. Attach a resume with the paperclip. There is a made-up one in [eval/resumes/fresher-ai.pdf](eval/resumes/fresher-ai.pdf).
+5. Rate a reply, then open the dashboard.
+
+![Three jobs for a made-up resume, with a score, matching and missing skills, the course week that teaches a missing skill, and the portal's rank next to ours](docs/jobs.png)
+
+The second job here was number 15 in the portal's own results. The card shows both ranks.
+
+![The dashboard: totals, and satisfaction split into human ratings and AI verdicts](docs/dashboard.png)
+
+The screenshots show a few test chats and a made-up resume. One test visitor complained on purpose, to show what the AI does when nobody presses a rating.
 
 ## Test results
 
@@ -23,7 +43,7 @@ It answers in English, Telugu and Hindi, including Telugu and Hindi typed in Eng
 | Follow-up questions | 2 of 2 |
 | Resumes and jobs | 7 of 8 |
 
-That run was on 31 December, before the job and search changes below. They were measured on their own.
+That run was on 31 December, before the changes to jobs, search and job advice below. Those were measured on their own.
 
 **Jobs: 96 searches on the real portal** (8 skills or roles, 6 cities, with and without a resume), marked by separate rules.
 
@@ -43,7 +63,16 @@ A user found this: "Python jobs in Bangalore" also showed a job in Hyderabad. Th
 | 30 worded the way people type, such as "class timings pls" | 24 | 27 |
 | 20 more, written before the change | 18 | 19 |
 
-The questions and correct answers were written before the first run, which scored 43. What that run taught us:
+**Job advice: real AI, real portal jobs, made-up people** (1 January)
+
+| | Before | Now |
+| --- | --- | --- |
+| Replies that failed the check and were written again | 9 of 12 | 1 of 16 |
+| Replies that failed twice, so a fixed line was shown | 3 of 12 | 0 of 16 |
+
+In real chats, the assistant had suggested the Accelerator for skills it doesn't teach. A new check stopped that, but at first it was too strict, and it didn't know the Telugu and Hindi words for "learn separately". "Before" is that first version, in English and Telugu. "Now" also includes Hindi.
+
+The 50 questions and correct answers were written before the first run, which scored 43. What that run taught us:
 
 - **The key's limit was the biggest problem.** Four answers failed because the app went over 30 requests a minute, and retrying made it worse. Now every request waits its turn in a queue. In a test with 12 people asking at the same moment, all 12 got an answer.
 - **A true fact could be blocked** when its passage wasn't among the first results. Now the app looks that sentence up before it rewrites the reply.
@@ -100,11 +129,13 @@ flowchart LR
 
 ## Main decisions
 
-**The AI writes the reply, plain code checks it.** Every number, date, fee, name and link in a reply must be in the passages it was given. If one isn't, the reply is rewritten once, and if it is still wrong the user gets an honest "I don't have that information". A prompt can be talked round. This check can't. → [`check.ts`](src/lib/agent/check.ts)
+**The AI writes the reply, plain code checks it.** Every number, date, fee, name and link in a reply must be in the passages it was given. If one isn't, the reply is rewritten once, and if it is still wrong the user gets an honest "I don't have that information". If it's a job reply that fails twice, the jobs are still shown, with advice written by code from the same facts. A prompt can be talked round. This check can't. → [`check.ts`](src/lib/agent/check.ts)
 
 **Search by meaning and by keyword, together.** The Knowledge Base is split by heading, so a fee stays next to its plan and each curriculum week is one passage. Each passage is also indexed with six questions people might ask about it, three exact and three in everyday words. Both searches run, meaning counts double, and only the best four passages are sent. → [`split.ts`](src/lib/kb/split.ts), [`search.ts`](src/lib/kb/search.ts)
 
 **Filter first, then rank, all in code.** A city or skill the user names is a strict filter: a job in another city, or one that doesn't show the skill in its title or skills list, is never shown. A remote job counts for a city only if its listing names that city. If nothing is left, the app says so and gives the number of such jobs in other places, so the user decides. The jobs that pass are ranked: skills count for 60 points, experience for 25 and location for 15. The same resume always gets the same order, and each point can be explained. → [`rank.ts`](src/lib/jobs/rank.ts), [`places.ts`](src/lib/jobs/places.ts)
+
+**The course is suggested only for skills it teaches.** Each missing skill is looked up in the curriculum, so the reply can say "Week 2 teaches LangGraph" and "learn TypeScript separately". A job is called great only from 75 points, and below 60 it is called a partial match. → [`alumnx.ts`](src/lib/jobs/alumnx.ts), [`jobs-reply.ts`](src/lib/agent/jobs-reply.ts)
 
 **A person's rating is never replaced.** Users can mark a reply Happy, Neutral or Not happy. If they don't, the AI judges the chat after two quiet minutes. It has to quote the user's own words as proof, and its verdict is kept in a separate column, so the dashboard always shows which is which. → [`sentiment.ts`](src/lib/agent/sentiment.ts)
 
@@ -149,7 +180,7 @@ For much more traffic, the next steps would be a vector index once the Knowledge
 
 | Command | What it checks | Uses Gemini credit |
 | --- | --- | --- |
-| `npm test` | Fact check, job ranking, resume privacy, contact requests, request queue, message limits, busy portal, dashboard numbers | No |
+| `npm test` | 66 tests: fact check, job ranking, job advice, resume privacy, contact requests, request queue, message limits, busy portal, dashboard numbers | No |
 | `npm run test:answers` | 50 questions to the running app, about 9 minutes | About $0.06 |
 | `npm run test:jobs` | 96 job searches on the real portal: right city, right skill | No |
 | `npm run test:search` | Whether search finds the right passage for 94 questions | Under $0.01 |
